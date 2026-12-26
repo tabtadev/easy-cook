@@ -61,7 +61,7 @@ export const VIANDES: Recette[] = [
   {
     id: "poulet-parmigiana", nom: "Poulet parmigiana et spaghettis", court: "poulet parmigiana", accroche: "Pané au four, sauce tomate, fromage fondu.",
     proteine: "poulet", base: "pâtes", cuisine: "italienne", temps: 45, actif: 25,
-    ingredients: [q("poulet", 600, "{2} poitrines coupées en deux dans l'épaisseur"), q("spaghetti", 350), q("sauceTomate", 650), q("fromage", 120, "râpé"), q("parmesan", 40), q("panko", 90), q("oeuf", 1), cs("farine", 4), ct("herbes", 2), cs("huileOlive", 3), sel],
+    ingredients: [q("poulet", 600, "{4} escalopes minces"), q("spaghetti", 350), q("sauceTomate", 650), q("fromage", 120, "râpé"), q("parmesan", 40), q("panko", 90), q("oeuf", 1), cs("farine", 4), ct("herbes", 2), cs("huileOlive", 3), sel],
     etapes: [
       e("Chauffe le four à 425 °F. Prépare trois assiettes : farine et sel, œuf battu, panko avec les herbes et l'huile."),
       e("Passe le poulet dans la farine, puis l'œuf, puis la panko, en appuyant."),
@@ -322,7 +322,7 @@ export const VIANDES: Recette[] = [
       e("Ajoute les tomates, le riz, le cube, le vinaigre, le sucre et {2} tasses d'eau. Couvre et laisse mijoter à feu doux.", 25),
       e("Remue, goûte et sale. Laisse reposer cinq minutes.", 5),
     ],
-    conserver: "4 jours au frigo.", congele: true, astuce: "Un petit chou à deux dollars nourrit quatre personnes. Difficile de faire mieux.",
+    conserver: "4 jours au frigo.", congele: true, astuce: "Un petit chou pas cher nourrit quatre personnes. Difficile de faire mieux.",
     support: "assiette", couches: [{ t: "sauce", c: "tomate" }, { t: "chou", c: "large", r: 90 }, { t: "hache", n: 26 }, { t: "neigeRiz", n: 60 }, { t: "herbes", n: 14 }],
   },
   {

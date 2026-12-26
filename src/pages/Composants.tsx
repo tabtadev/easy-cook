@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { langue, monnaie, regler, t } from "../langue";
 import { exporter, type Quoi } from "../pdf/exporter";
 
 const TRACES = {
@@ -23,20 +24,30 @@ export const Icone = ({ nom, plein }: { nom: keyof typeof TRACES; plein?: boolea
 
 export const Pas = ({ valeur, min, max, pas = 1, nom, onChange }: { valeur: number; min: number; max: number; pas?: number; nom: [string, string]; onChange: (n: number) => void }) => (
   <div className="pas" role="group" aria-label={nom[1]}>
-    <button type="button" aria-label={`Moins de ${nom[1]}`} disabled={valeur <= min} onClick={() => onChange(valeur - pas)}><Icone nom="moins" /></button>
+    <button type="button" aria-label={t(`Moins de ${nom[1]}`, `Fewer ${nom[1]}`)} disabled={valeur <= min} onClick={() => onChange(valeur - pas)}><Icone nom="moins" /></button>
     <span aria-live="polite"><b>{valeur}</b> {nom[valeur > 1 ? 1 : 0]}</span>
-    <button type="button" aria-label={`Plus de ${nom[1]}`} disabled={valeur >= max} onClick={() => onChange(valeur + pas)}><Icone nom="plus" /></button>
+    <button type="button" aria-label={t(`Plus de ${nom[1]}`, `More ${nom[1]}`)} disabled={valeur >= max} onClick={() => onChange(valeur + pas)}><Icone nom="plus" /></button>
   </div>
 );
 
+/** Un choix entre deux : la touche suffit, sans menu. */
+const Bascule = ({ nom, choix }: { nom: string; choix: { texte: string; dit: string; actif: boolean; prendre: () => void }[] }) => (
+  <div className="bascule" role="group" aria-label={nom}>{choix.map((c) => <button key={c.texte} type="button" aria-pressed={c.actif} aria-label={c.dit} title={c.dit} onClick={() => { if (!c.actif) c.prendre(); }}>{c.texte}</button>)}</div>
+);
+export const ChoixLangue = () => <Bascule nom={t("Langue", "Language")} choix={(["fr", "en"] as const).map((l) => ({ texte: l.toUpperCase(), dit: l === "fr" ? "Français" : "English", actif: langue() === l, prendre: () => regler({ langue: l }) }))} />;
+export const ChoixMonnaie = () => <Bascule nom={t("Monnaie", "Currency")} choix={(["CAD", "EUR"] as const).map((m) => ({
+  texte: m === "CAD" ? "$" : "€", dit: m === "CAD" ? t("Dollars canadiens, prix du Québec", "Canadian dollars, Quebec prices") : t("Euros, prix de France", "Euros, prices in France"), actif: monnaie() === m,
+  prendre: () => { regler({ monnaie: m }); avis(m === "CAD" ? t("Prix du Québec, en dollars", "Quebec prices, in dollars") : t("Prix approximatifs en France, en euros", "Approximate prices in France, in euros")); },
+}))} />;
+
 // ---------- message bref ----------
-let montrer: (t: string, action?: () => void, nom?: string) => void = () => {};
+let montrer: (texte: string, action?: () => void, nom?: string) => void = () => {};
 /** Un mot en bas de l'écran, avec un bouton « Annuler » si l'action se défait. */
-export const avis = (t: string, action?: () => void, nom = "Annuler") => montrer(t, action, nom);
+export const avis = (texte: string, action?: () => void, nom = t("Annuler", "Undo")) => montrer(texte, action, nom);
 
 /** Un téléphone ou une tablette, où « Partager » ouvre Messages, Notes, WhatsApp… */
 export const TACTILE = matchMedia("(pointer: coarse)").matches;
-export const partager = (d: ShareData) => navigator.share(d).catch((e: Error) => { if (e.name !== "AbortError") avis("Le partage n'a pas marché."); });
+export const partager = (d: ShareData) => navigator.share(d).catch((e: Error) => { if (e.name !== "AbortError") avis(t("Le partage n'a pas marché.", "Sharing did not work.")); });
 export function Avis() {
   const [m, setM] = useState<{ texte: string; action?: () => void; nom?: string } | null>(null), minuterie = useRef(0);
   montrer = (texte, action, nom) => { setM({ texte, action, nom }); clearTimeout(minuterie.current); minuterie.current = window.setTimeout(() => setM(null), action ? 7000 : 3200); };
@@ -44,22 +55,22 @@ export function Avis() {
 }
 
 export async function copier(texte: string, reussi: string) {
-  try { await navigator.clipboard.writeText(texte); avis(reussi); } catch { avis("La copie n'a pas marché. Essaie le PDF."); }
+  try { await navigator.clipboard.writeText(texte); avis(reussi); } catch { avis(t("La copie n'a pas marché. Essaie le PDF.", "Copying did not work. Try the PDF.")); }
 }
 
 // ---------- export PDF ----------
-export function BoutonPdf({ quoi, plats, portions, enfants = "Télécharger en PDF", discret, fini }: { quoi: Quoi; plats: string[]; portions?: number; enfants?: ReactNode; discret?: boolean; fini?: () => void }) {
+export function BoutonPdf({ quoi, plats, portions, enfants = t("Télécharger en PDF", "Download PDF"), discret, fini }: { quoi: Quoi; plats: string[]; portions?: number; enfants?: ReactNode; discret?: boolean; fini?: () => void }) {
   const [occupe, setOccupe] = useState(false);
   const partir = async () => {
     setOccupe(true);
     try {
       const fichier = await exporter(quoi, plats, portions), envoi = { files: [fichier] };
-      if (TACTILE && navigator.canShare?.(envoi)) avis("PDF téléchargé", () => partager(envoi), "Envoyer");
-      else avis("PDF téléchargé");
+      if (TACTILE && navigator.canShare?.(envoi)) avis(t("PDF téléchargé", "PDF downloaded"), () => partager(envoi), t("Envoyer", "Send"));
+      else avis(t("PDF téléchargé", "PDF downloaded"));
       fini?.();
-    } catch (e) { console.error(e); avis("Le PDF n'a pas pu être créé. Réessaie."); } finally { setOccupe(false); }
+    } catch (e) { console.error(e); avis(t("Le PDF n'a pas pu être créé. Réessaie.", "The PDF could not be created. Try again.")); } finally { setOccupe(false); }
   };
-  return <button type="button" className={discret ? "bouton discret" : "bouton second"} onClick={partir} disabled={occupe}><Icone nom="telecharger" />{occupe ? "Préparation…" : enfants}</button>;
+  return <button type="button" className={discret ? "bouton discret" : "bouton second"} onClick={partir} disabled={occupe}><Icone nom="telecharger" />{occupe ? t("Préparation…", "Preparing…") : enfants}</button>;
 }
 
 export function MenuPdf({ plats }: { plats: string[] }) {
@@ -73,12 +84,12 @@ export function MenuPdf({ plats }: { plats: string[] }) {
   }, [ouvert]);
   return (
     <div className="menu" ref={boite}>
-      <button type="button" className="bouton second" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}><Icone nom="telecharger" />Télécharger en PDF<Icone nom="bas" /></button>
+      <button type="button" className="bouton second" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}><Icone nom="telecharger" />{t("Télécharger en PDF", "Download PDF")}<Icone nom="bas" /></button>
       {ouvert && (
         <div className="menu-choix">
-          <BoutonPdf quoi="tout" plats={plats} enfants="Tout : liste et recettes" discret fini={() => setOuvert(false)} />
-          <BoutonPdf quoi="liste" plats={plats} enfants="Seulement la liste" discret fini={() => setOuvert(false)} />
-          <BoutonPdf quoi="recettes" plats={plats} enfants="Seulement les recettes" discret fini={() => setOuvert(false)} />
+          <BoutonPdf quoi="tout" plats={plats} enfants={t("Tout : liste et recettes", "Everything: list and recipes")} discret fini={() => setOuvert(false)} />
+          <BoutonPdf quoi="liste" plats={plats} enfants={t("Seulement la liste", "Just the list")} discret fini={() => setOuvert(false)} />
+          <BoutonPdf quoi="recettes" plats={plats} enfants={t("Seulement les recettes", "Just the recipes")} discret fini={() => setOuvert(false)} />
         </div>
       )}
     </div>
@@ -90,7 +101,7 @@ export function Fenetre({ titre, fermer, children }: { titre: string; fermer: ()
   useEffect(() => { ref.current?.showModal(); }, []);
   return (
     <dialog ref={ref} className="fenetre" onClose={fermer} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }} aria-label={titre}>
-      <div className="fenetre-tete"><h2>{titre}</h2><button type="button" className="rond" aria-label="Fermer" onClick={() => ref.current?.close()}><Icone nom="fermer" /></button></div>
+      <div className="fenetre-tete"><h2>{titre}</h2><button type="button" className="rond" aria-label={t("Fermer", "Close")} onClick={() => ref.current?.close()}><Icone nom="fermer" /></button></div>
       {children}
     </dialog>
   );

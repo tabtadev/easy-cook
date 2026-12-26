@@ -1,6 +1,7 @@
-import { ingredient, RAYONS, type IdIngredient, type Rayon } from "../donnees/ingredients";
+import { ingredient, nomRayon, RAYONS, type IdIngredient, type Rayon } from "../donnees/ingredients";
 import { parId, PORTIONS_BASE, type Recette } from "../donnees/recettes";
-import { mesure, singulier } from "./format";
+import { langue, t } from "../langue";
+import { compter, mesure, nomUn } from "./format";
 
 /** Où se trouve un article cette semaine. */
 export type Lieu = "acheter" | "maison" | "facultatif";
@@ -23,6 +24,7 @@ export interface Article {
   estime: boolean;
   /** Il en reste déjà une partie à la maison. */
   reste: number;
+  /** Identifiants des plats qui en ont besoin. */
   pour: string[];
 }
 
@@ -42,7 +44,7 @@ function acheter(id: IdIngredient, manque: number) {
     return { achat: g, libelle: mesure(g, "g"), prix: (g * i.prix) / 1000 };
   }
   const n = Math.max(1, Math.ceil(manque / i.format.contenu - 0.001)), nom = n > 1 ? i.format.pluriel ?? i.format.nom : i.format.nom;
-  return { achat: n, libelle: nom ? `${n} ${nom}` : String(n), prix: n * i.prix };
+  return { achat: n, libelle: compter(String(n), nom), prix: n * i.prix };
 }
 
 export function faireListe(ids: string[], portions: number, choix: Choix = {}, stock: Stock = {}): Article[] {
@@ -53,7 +55,7 @@ export function faireListe(ids: string[], portions: number, choix: Choix = {}, s
       const b = besoins.get(l.id) ?? { requis: 0, option: 0, seulementOption: true, pour: [] }, n = (l.q * portions) / PORTIONS_BASE;
       if (l.option) b.option += n;
       else { b.requis += n; b.seulementOption = false; }
-      b.pour.push(r!.nom);
+      b.pour.push(id);
       besoins.set(l.id, b);
     }
   }
@@ -62,8 +64,8 @@ export function faireListe(ids: string[], portions: number, choix: Choix = {}, s
     const lieu: Lieu = choix[id] ?? (b.seulementOption ? "facultatif" : i.placard || (reste > 0 && reste >= besoin) ? "maison" : "acheter");
     const manque = choix[id] === "acheter" && reste >= besoin ? besoin : besoin - reste;
     const pris = acheter(id, Math.max(manque, 0));
-    return { id, nom: pris.libelle === "1" ? singulier(i.nom) : i.nom, rayon: i.rayon, lieu, besoin, reste, estime: !!i.estime, pour: b.pour, ...pris };
-  }).sort((a, b) => RAYONS.indexOf(a.rayon) - RAYONS.indexOf(b.rayon) || a.nom.localeCompare(b.nom, "fr"));
+    return { id, nom: pris.libelle === "1" ? nomUn(i) : i.nom, rayon: i.rayon, lieu, besoin, reste, estime: !!i.estime, pour: b.pour, ...pris };
+  }).sort((a, b) => RAYONS.indexOf(a.rayon) - RAYONS.indexOf(b.rayon) || a.nom.localeCompare(b.nom, langue()));
 }
 
 export const totalCaisse = (l: Article[]) => l.filter((a) => a.lieu === "acheter").reduce((s, a) => s + a.prix, 0);
@@ -85,5 +87,5 @@ export function stockApres(articles: Article[], stock: Stock): Stock {
 export function texteListe(articles: Article[], titre: string): string {
   const l = articles.filter((a) => a.lieu === "acheter");
   const rayons = RAYONS.map((r) => [r, l.filter((a) => a.rayon === r)] as const).filter(([, x]) => x.length);
-  return [titre, ...rayons.map(([r, x]) => [r, ...x.map((a) => `- ${a.nom} : ${a.libelle}`)].join("\n"))].join("\n\n");
+  return [titre, ...rayons.map(([r, x]) => [nomRayon(r), ...x.map((a) => `- ${a.nom}${t(" :", ":")} ${a.libelle}`)].join("\n"))].join("\n\n");
 }

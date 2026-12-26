@@ -1,9 +1,12 @@
 import { ingredient } from "../donnees/ingredients";
 import { parId, RECETTES, type Recette } from "../donnees/recettes";
+import { monnaie, t, type Monnaie } from "../langue";
 import { coutRecette } from "./epicerie";
+import { argent } from "./format";
 
-export const PAS_CHER = 12; // pour 4 portions
-export const CHER = 19;
+/** Pour 4 portions. Dans chaque monnaie, environ un plat sur quatre est « pas cher » et un sur cinq est « cher ». */
+const SEUILS: Record<Monnaie, { pasCher: number; cher: number }> = { CAD: { pasCher: 12, cher: 19 }, EUR: { pasCher: 10, cher: 16 } };
+export const seuils = () => SEUILS[monnaie()];
 export const RAPIDE = 25;
 /** Semaines passées qu'on garde pour varier. */
 export const MEMOIRE = 40;
@@ -23,8 +26,13 @@ export interface Reglages {
   hasard?: () => number;
 }
 
-const prix = new Map(RECETTES.map((r) => [r.id, coutRecette(r)]));
-export const prixPlat = (id: string) => prix.get(id) ?? 0;
+const prix = new Map<Monnaie, Map<string, number>>();
+/** Prix pour 4 portions, dans la monnaie choisie. Calculé une fois : le tirage le demande des milliers de fois. */
+export function prixPlat(id: string): number {
+  let m = prix.get(monnaie());
+  if (!m) prix.set(monnaie(), (m = new Map(RECETTES.map((r) => [r.id, coutRecette(r)]))));
+  return m.get(id) ?? 0;
+}
 
 /** Ingrédients frais qu'on achète en trop grand format pour un seul plat. */
 const perissables = (r: Recette) => r.ingredients.filter((l) => {
@@ -42,7 +50,7 @@ const doublons = (l: string[]) => l.length - new Set(l).size;
 
 /** Plus c'est bas, meilleure est la semaine. `anciennete` : nombre de semaines depuis la dernière fois. */
 function penalite(plats: Recette[], g: Reglages, anciennete: Map<string, number>): number {
-  const chers = plats.filter((r) => prixPlat(r.id) >= CHER).length, cherRecent = [...anciennete].some(([id, il]) => il < 2 && prixPlat(id) >= CHER);
+  const { pasCher, cher } = seuils(), chers = plats.filter((r) => prixPlat(r.id) >= cher).length, cherRecent = [...anciennete].some(([id, il]) => il < 2 && prixPlat(id) >= cher);
   // le temps de faire le tour de la liste : plus elle est longue, plus un plat attend avant de revenir
   const tour = Math.min(MEMOIRE, Math.max(12, Math.ceil((g.sources?.[0]?.length ?? RECETTES.length) / g.nombre)));
   let p = 0;
@@ -53,7 +61,7 @@ function penalite(plats: Recette[], g: Reglages, anciennete: Map<string, number>
   p += 60 * plats.filter((r) => g.refuses?.includes(r.id)).length;
   p += 40 * doublons(plats.map((r) => `${r.proteine} ${r.base}`));
   p += 9 * doublons(plats.map((r) => r.proteine)) + 8 * doublons(plats.map((r) => r.base)) + 8 * doublons(plats.map((r) => r.cuisine));
-  p += plats.some((r) => prixPlat(r.id) <= PAS_CHER) ? 0 : 25;
+  p += plats.some((r) => prixPlat(r.id) <= pasCher) ? 0 : 25;
   p += 35 * Math.max(0, chers - 1) + (chers && cherRecent ? 15 : 0);
   p += 10 * Math.max(0, plats.filter((r) => r.temps > 45).length - 1);
   p -= 4 * plats.filter((r) => g.favoris?.includes(r.id)).length + 3 * partages(plats).length;
@@ -101,11 +109,11 @@ export function remplacer(plats: string[], place: number, g: Omit<Reglages, "nom
 
 /** Une phrase qui dit pourquoi ces plats vont ensemble. */
 export function raisons(ids: string[]): string[] {
-  const plats = ids.map((id) => parId.get(id)!), out: string[] = [], bas = plats.filter((r) => prixPlat(r.id) <= PAS_CHER), vite = plats.filter((r) => r.temps <= RAPIDE);
-  if (doublons(plats.map((r) => r.proteine)) === 0 && plats.length > 1) out.push("jamais deux fois la même viande");
-  if (bas.length) out.push(bas.length > 1 ? `${bas.length} plats à moins de 12 $` : `un plat à moins de 12 $`);
-  if (vite.length) out.push(vite.length > 1 ? `${vite.length} soupers prêts en 25 minutes` : "un souper prêt en 25 minutes");
+  const { pasCher } = seuils(), plats = ids.map((id) => parId.get(id)!), out: string[] = [], bas = plats.filter((r) => prixPlat(r.id) <= pasCher).length, vite = plats.filter((r) => r.temps <= RAPIDE).length;
+  if (doublons(plats.map((r) => r.proteine)) === 0 && plats.length > 1) out.push(t("jamais deux fois la même viande", "never the same meat twice"));
+  if (bas) out.push(bas > 1 ? t(`${bas} plats à ${argent(pasCher)} ou moins`, `${bas} dishes at ${argent(pasCher)} or less`) : t(`un plat à ${argent(pasCher)} ou moins`, `one dish at ${argent(pasCher)} or less`));
+  if (vite) out.push(vite > 1 ? t(`${vite} soupers prêts en ${RAPIDE} minutes`, `${vite} dinners ready in ${RAPIDE} minutes`) : t(`un souper prêt en ${RAPIDE} minutes`, `one dinner ready in ${RAPIDE} minutes`));
   const p = partages(plats).map((id) => ingredient(id as never).nom.toLowerCase().replace(/ \(.*/, ""));
-  if (p.length) out.push(`${p[0]} : acheté une fois, utilisé deux fois`);
+  if (p.length) out.push(t(`${p[0]} : acheté une fois, utilisé deux fois`, `${p[0]}: bought once, used twice`));
   return out;
 }

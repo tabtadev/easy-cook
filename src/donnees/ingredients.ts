@@ -1,5 +1,9 @@
+import { langue, monnaie, t } from "../langue";
+import { INGREDIENTS_EN } from "./en/ingredients";
+import { PRIX_FRANCE } from "./prix-france";
+
 // Prix : moyennes du Québec en octobre 2026, Statistique Canada, tableau 18-10-0245-01.
-// `estime` marque un prix deviné, faute de donnée officielle.
+// `estime` marque un prix deviné, faute de donnée officielle. Les euros sont dans prix-france.ts, l'anglais dans en/ingredients.ts.
 
 export const RAYONS = [
   "Fruits et légumes",
@@ -12,12 +16,19 @@ export const RAYONS = [
   "Surgelés",
 ] as const;
 export type Rayon = (typeof RAYONS)[number];
+const RAYONS_EN: Record<Rayon, string> = {
+  "Fruits et légumes": "Fruit and vegetables", "Viandes et poissons": "Meat and fish", "Produits laitiers et œufs": "Dairy and eggs", "Boulangerie": "Bakery",
+  "Pâtes, riz et conserves": "Pasta, rice and cans", "Sauces et condiments": "Sauces and condiments", "Épices": "Spices", "Surgelés": "Frozen",
+};
+export const nomRayon = (r: Rayon) => t(r, RAYONS_EN[r]);
 
 /** Unité de base : grammes, millilitres, ou pièces. */
 export type Unite = "g" | "ml" | "u";
 
 export interface Ingredient {
   nom: string;
+  /** Au singulier, là où la règle du français ne s'applique pas. */
+  un?: string;
   rayon: Rayon;
   unite: Unite;
   /** Nom de la pièce, au singulier et au pluriel : « gousse », « gousses ». */
@@ -184,4 +195,16 @@ export const INGREDIENTS = {
 } satisfies Record<string, Ingredient>;
 
 export type IdIngredient = keyof typeof INGREDIENTS;
-export const ingredient = (id: IdIngredient): Ingredient => INGREDIENTS[id];
+
+const faits = new Map<string, Ingredient>();
+/** L'ingrédient dans la langue et la monnaie choisies. */
+export function ingredient(id: IdIngredient): Ingredient {
+  const cle = `${langue()} ${monnaie()} ${id}`, fait = faits.get(cle);
+  if (fait) return fait;
+  const base: Ingredient = INGREDIENTS[id], en = langue() === "en" ? INGREDIENTS_EN[id] : null, france = PRIX_FRANCE[id];
+  const i: Ingredient = { ...base };
+  if (en) Object.assign(i, { nom: en.nom, un: en.un ?? en.nom, piece: en.piece, format: base.format && { contenu: base.format.contenu, nom: en.format?.[0] ?? "", pluriel: en.format?.[1] } });
+  if (monnaie() === "EUR") Object.assign(i, typeof france === "number" ? { prix: france, estime: false } : france);
+  faits.set(cle, i);
+  return i;
+}

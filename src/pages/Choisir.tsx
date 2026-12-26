@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Assiette } from "../assiette/Assiette";
-import { parId } from "../donnees/recettes";
+import { parId, plat } from "../donnees/recettes";
+import { t } from "../langue";
 import { aller } from "../logique/adresse";
 import { noterSelection, oublierSelection, selectionEnCours } from "../logique/brouillons";
 import { faireListe, totalCaisse } from "../logique/epicerie";
 import { agir, lireEtat, MAX_PLATS, useEtat, type Action } from "../logique/etat";
-import { dollars } from "../logique/format";
+import { argent } from "../logique/format";
 import { avis, Icone } from "./Composants";
 import { Catalogue } from "./Recettes";
 
@@ -19,22 +20,22 @@ export function Choisir() {
   const basculer = (id: string) => {
     setTouche(true);
     if (choix.includes(id)) setChoix(choix.filter((x) => x !== id));
-    else if (choix.length >= MAX_PLATS) avis(`${MAX_PLATS} plats au maximum. Enlèves-en un d'abord.`);
+    else if (choix.length >= MAX_PLATS) avis(t(`${MAX_PLATS} plats au maximum. Enlèves-en un d'abord.`, `${MAX_PLATS} dishes at most. Remove one first.`));
     else setChoix([...choix, id]);
   };
-  const finir = (a: Action) => { oublierSelection(); avis("Ta semaine est à jour", agir(a)); aller("#/"); };
+  const finir = (a: Action) => { oublierSelection(); avis(t("Ta semaine est à jour", "Your week is up to date"), agir(a)); aller("#/"); };
   const prix = totalCaisse(faireListe(choix, e.portions, s.choix, e.stock)), manque = e.nombre - choix.length;
   return (
     <main className="choisir">
-      <a className="retour" href="#/" onClick={oublierSelection}><Icone nom="arriere" />Annuler</a>
-      <header className="tete"><h1>Choisis tes plats</h1><p>Prends ceux que tu veux, {MAX_PLATS} au maximum. Rien ne change avant que tu valides.</p></header>
+      <a className="retour" href="#/" onClick={oublierSelection}><Icone nom="arriere" />{t("Annuler", "Cancel")}</a>
+      <header className="tete"><h1>{t("Choisis tes plats", "Pick your dishes")}</h1><p>{t(`Prends ceux que tu veux, ${MAX_PLATS} au maximum. Rien ne change avant que tu valides.`, `Take the ones you like, ${MAX_PLATS} at most. Nothing changes until you confirm.`)}</p></header>
       <Catalogue choisis={choix} prendre={basculer} />
-      <aside className="plateau" aria-label="Ta sélection">
-        {choix.length > 0 && <ul>{choix.map((id) => <li key={id}><button type="button" aria-label={`Enlever ${parId.get(id)!.nom}`} onClick={() => basculer(id)}><Assiette recette={parId.get(id)!} className="assiette" /></button></li>)}</ul>}
-        <p aria-live="polite">{choix.length ? <><b>{choix.length} {choix.length > 1 ? "plats" : "plat"}</b>, environ {dollars(prix)} à la caisse</> : "Aucun plat choisi"}</p>
+      <aside className="plateau" aria-label={t("Ta sélection", "Your selection")}>
+        {choix.length > 0 && <ul>{choix.map((id) => <li key={id}><button type="button" aria-label={t(`Enlever ${plat(id).nom}`, `Remove ${plat(id).nom}`)} onClick={() => basculer(id)}><Assiette recette={plat(id)} className="assiette" /></button></li>)}</ul>}
+        <p aria-live="polite">{choix.length ? <><b>{choix.length} {choix.length > 1 ? t("plats", "dishes") : t("plat", "dish")}</b>{t(`, environ ${argent(prix)} à la caisse`, `, about ${argent(prix)} at the checkout`)}</> : t("Aucun plat choisi", "No dish picked")}</p>
         <div className="actions">
-          {choix.length > 0 && manque > 0 && <button type="button" className="bouton second" onClick={() => finir({ type: "composer", plats: choix, completer: true })}>{manque > 1 ? `Et ${manque} au hasard` : "Et 1 au hasard"}</button>}
-          <button type="button" className="bouton" disabled={!choix.length} onClick={() => finir({ type: "composer", plats: choix })}>C'est bon</button>
+          {choix.length > 0 && manque > 0 && <button type="button" className="bouton second" onClick={() => finir({ type: "composer", plats: choix, completer: true })}>{t(`Et ${manque} au hasard`, `Plus ${manque} random`)}</button>}
+          <button type="button" className="bouton" disabled={!choix.length} onClick={() => finir({ type: "composer", plats: choix })}>{t("C'est bon", "Done")}</button>
         </div>
       </aside>
     </main>

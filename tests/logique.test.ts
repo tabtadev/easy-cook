@@ -1,17 +1,22 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { DESSINS_CONNUS, dessiner } from "../src/assiette/couches";
 import { ingredient, INGREDIENTS, type IdIngredient } from "../src/donnees/ingredients";
-import { parId, RECETTES } from "../src/donnees/recettes";
+import { PLATS_EN } from "../src/donnees/en/plats";
+import { PRIX_FRANCE } from "../src/donnees/prix-france";
+import { parId, plat, RECETTES } from "../src/donnees/recettes";
+import { deviner, regler } from "../src/langue";
 import { etapeEnCours, noterEtape, noterSelection, oublierSelection, selectionEnCours } from "../src/logique/brouillons";
 import { coutRecette, faireListe, stockApres, texteListe, totalCaisse } from "../src/logique/epicerie";
 import { etatInitial, lire, lundiAPlanifier, reduire, type Etat } from "../src/logique/etat";
-import { etape, nombre, nomLigne, phrase, quantite, singulier } from "../src/logique/format";
+import { argent, duree, etape, liste, minuscule, nombre, nomLigne, phrase, quantite, singulier } from "../src/logique/format";
 import { listeDe, listes, sources } from "../src/logique/listes";
-import { PAS_CHER, planifier, prixPlat, remplacer } from "../src/logique/planifier";
+import { planifier, prixPlat, raisons, remplacer, seuils } from "../src/logique/planifier";
 
 /** Hasard reproductible (mulberry32). */
 const graine = (a: number) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const trouve = (ids: string[], id: IdIngredient, portions = 4, choix = {}, stock = {}) => faireListe(ids, portions, choix, stock).find((a) => a.id === id)!;
+
+afterEach(() => regler({ langue: "fr", monnaie: "CAD" }));
 
 describe("les recettes", () => {
   test("aucun doublon", () => {
@@ -113,13 +118,12 @@ describe("la liste d'épicerie", () => {
 });
 
 describe("le choix des plats", () => {
-  const plat = (id: string) => parId.get(id)!;
   test("100 semaines : trois plats différents, jamais deux fois la même combinaison, un plat abordable", () => {
     for (let i = 0; i < 100; i++) {
       const s = planifier({ nombre: 3, sources: sources(i % 2 ? "defaut" : "tous", []), hasard: graine(i) }).map(plat);
       expect(new Set(s).size).toBe(3);
       expect(new Set(s.map((r) => r.proteine + r.base)).size).toBe(3);
-      expect(s.some((r) => prixPlat(r.id) <= PAS_CHER)).toBe(true);
+      expect(s.some((r) => prixPlat(r.id) <= seuils().pasCher)).toBe(true);
     }
   });
   test.each([["defaut", 3, 104], ["tous", 4, 156]])("à la longue, toute la liste %s sort et aucun plat ne domine", (id, combien, semaines) => {
@@ -319,5 +323,134 @@ describe("ce qui n'est pas fini", () => {
     expect(selectionEnCours("2027-01-04")).toBeNull();
     localStorage.setItem("popote-selection", "{abîmé");
     expect(selectionEnCours("2027-01-04")).toBeNull();
+  });
+});
+
+describe("l'anglais", () => {
+  const quantites = (t: string) => (t.match(/\{[\d,]+\}/g) ?? []).sort(), degres = (t: string) => (t.match(/\d+ °[CF]/g) ?? []).sort();
+  test("ni plat oublié, ni plat inconnu, ni nom en double", () => {
+    expect(Object.keys(PLATS_EN).sort()).toEqual(RECETTES.map((r) => r.id).sort());
+    for (const cle of ["nom", "court"] as const) expect(new Set(Object.values(PLATS_EN).map((x) => x[cle])).size).toBe(RECETTES.length);
+  });
+  test.each(RECETTES.map((r) => [r.id, r] as const))("%s dit la même chose qu'en français", (id, r) => {
+    const x = PLATS_EN[id];
+    expect(x.etapes).toHaveLength(r.etapes.length);
+    r.etapes.forEach((e, i) => {
+      expect(quantites(x.etapes[i]), `étape ${i + 1}`).toEqual(quantites(e.texte));
+      expect(degres(x.etapes[i]), `étape ${i + 1}`).toEqual(degres(e.texte));
+    });
+    expect(degres(x.astuce)).toEqual(degres(r.astuce));
+    const notes = r.ingredients.filter((l) => l.note);
+    expect(Object.keys(x.notes).sort()).toEqual(notes.map((l) => l.id).sort());
+    for (const l of notes) expect(quantites(x.notes[l.id]!)).toEqual(quantites(l.note!));
+    const tout = JSON.stringify(x);
+    expect(tout).not.toMatch(/[àâçèêëîïôùûœ«»]| [:;!?]|\b(le|les|des|avec|dans|puis|et|une)\b/i);
+    expect([x.nom, x.court, x.accroche, x.conserver, x.astuce, ...x.etapes, ...Object.values(x.notes)].every(Boolean)).toBe(true);
+  });
+  test("chaque épice et chaque sauce achetée est nommée dans les étapes", () => {
+    regler({ langue: "en" });
+    const oublis: string[] = [];
+    for (const r of RECETTES.map((x) => plat(x.id))) {
+      const texte = r.etapes.map((x) => x.texte).join(" ").toLowerCase();
+      for (const l of r.ingredients) {
+        const i = ingredient(l.id);
+        if (l.id === "selPoivre" || !["Épices", "Sauces et condiments"].includes(i.rayon) || /spices|sauce|dressing/.test(texte)) continue;
+        if (!i.nom.toLowerCase().split(/[^a-z]+/).some((m) => m.length > 2 && texte.includes(m.replace(/s$/, "")))) oublis.push(`${r.id}: ${i.nom}`);
+      }
+    }
+    expect(oublis).toEqual([]);
+  });
+  test("chaque ingrédient a un nom, une pièce et un emballage anglais", () => {
+    const fr = Object.keys(INGREDIENTS).map((id) => ingredient(id as IdIngredient));
+    regler({ langue: "en" });
+    Object.keys(INGREDIENTS).forEach((id, i) => {
+      const x = ingredient(id as IdIngredient);
+      expect(x.nom, id).not.toMatch(/[àâçèéêîôûœ]/);
+      expect(!!x.piece, id).toBe(!!fr[i].piece);
+      expect(!!x.format?.nom, id).toBe(!!fr[i].format?.nom);
+      expect(x.format?.contenu, id).toBe(fr[i].format?.contenu);
+      // même grosseur d'emballage dans les deux langues
+      expect(x.format?.nom.match(/\d+/g), id).toEqual(fr[i].format?.nom.replace(/(\d),(\d)/g, "$1.$2").match(/\d+/g));
+      if (x.format?.nom) expect(x.format.pluriel, id).toMatch(/s\b|dozen/);
+      expect([x.prix, x.rayon, x.garde], id).toEqual([fr[i].prix, fr[i].rayon, fr[i].garde]);
+    });
+  });
+  test("nombres, mesures, dates et énumérations", () => {
+    regler({ langue: "en" });
+    const l = plat("fajitas").ingredients, trouver = (id: string) => l.find((x) => x.id === id)!;
+    expect([2, 8].map((p) => quantite(l[0], p))).toEqual(["300\u00a0g", "1.2\u00a0kg"]);
+    expect([quantite(trouver("huile"), 4), quantite(trouver("cumin"), 4), quantite(trouver("selPoivre"), 4)]).toEqual(["2\u00a0tbsp", "1\u00a0tsp", "to taste"]);
+    expect([nomLigne(trouver("oignon"), 4), nomLigne(trouver("oignon"), 6)]).toEqual(["Yellow onion", "Yellow onions"]);
+    expect([argent(12), argent(3.5, true), duree(65), liste(["a", "b", "c"])]).toEqual(["$12", "$3.50", "1\u00a0h\u00a05\u00a0min", "a, b, and c"]);
+    expect(["Soy sauce", "Dijon mustard"].map(minuscule)).toEqual(["soy sauce", "Dijon mustard"]);
+    expect(texteListe(faireListe(["fajitas"], 4), "Groceries")).toMatch(/^Groceries\n\nFruit and vegetables\n- [A-Z][a-z ]+: /);
+  });
+  test("le nombre et la grosseur de l'emballage ne se collent pas", () => {
+    regler({ langue: "en" });
+    const l = plat("chili-vege").ingredients.find((x) => x.id === "haricotNoir")!;
+    expect(quantite(l, 8)).toBe("2\u00a0×\u00a0540\u00a0ml cans");
+    for (const r of RECETTES) for (const a of faireListe([r.id], 8)) expect(a.libelle, a.id).not.toMatch(/^\d+\s\d/);
+  });
+  test("la mesure s'accorde avec la quantité, dans les deux langues", () => {
+    expect([2, 4, 8].map((p) => etape("{1} tasse", p))).toEqual(["½ tasse", "1 tasse", "2 tasses"]);
+    expect([2, 8].map((p) => etape("{0,75} cup of water", p))).toEqual(["½ cup of water", "1\u00a0½ cups of water"]);
+  });
+  test("les listes gardent les mêmes plats", () => {
+    const fr = listes([]).map((l) => l.plats);
+    regler({ langue: "en" });
+    expect(listes([]).map((l) => l.plats)).toEqual(fr);
+    expect(listes([]).map((l) => l.nom + l.description).join()).not.toMatch(/[àâçèéêîôûœ]/);
+    expect(raisons(["fajitas", "bolognaise", "tchektchouka"]).join()).not.toMatch(/ : |plat|viande/);
+  });
+});
+
+describe("les euros", () => {
+  test("chaque ingrédient a un prix de France plausible, à côté de celui du Québec", () => {
+    const autres: string[] = [];
+    for (const id of Object.keys(INGREDIENTS) as IdIngredient[]) {
+      const f = PRIX_FRANCE[id], prix = typeof f === "number" ? f : f.prix, ratio = prix / INGREDIENTS[id].prix;
+      if (!(ratio > 0.2 && ratio < 2.2)) autres.push(`${id} ${ratio.toFixed(2)}`);
+    }
+    expect(autres).toEqual([]);
+  });
+  test("les prix et le signe suivent la monnaie, pas les quantités", () => {
+    const cad = faireListe(["fajitas"], 4), avant = prixPlat("fajitas");
+    regler({ monnaie: "EUR" });
+    const eur = faireListe(["fajitas"], 4);
+    expect(eur.map((a) => [a.id, a.achat, a.libelle, a.lieu])).toEqual(cad.map((a) => [a.id, a.achat, a.libelle, a.lieu]));
+    expect(totalCaisse(eur)).not.toBeCloseTo(totalCaisse(cad));
+    expect(prixPlat("fajitas")).toBeCloseTo(coutRecette(parId.get("fajitas")!));
+    expect(prixPlat("fajitas")).not.toBeCloseTo(avant);
+    expect([argent(12), argent(3.5, true)]).toEqual(["12\u00a0€", "3,50\u00a0€"]);
+    regler({ langue: "en" });
+    expect(argent(3.5, true)).toBe("€3.50");
+  });
+  test("« Petit prix » reste une vraie liste et le tirage garde un plat abordable", () => {
+    regler({ monnaie: "EUR" });
+    const petit = listeDe("budget", []);
+    expect(petit.description).toContain("€");
+    expect(petit.plats.length).toBeGreaterThanOrEqual(15);
+    expect(petit.plats.length).toBeLessThan(35);
+    for (let i = 0; i < 40; i++) expect(planifier({ nombre: 3, sources: sources("tous", []), hasard: graine(i) }).some((id) => prixPlat(id) <= seuils().pasCher)).toBe(true);
+  });
+  test("le four passe en °C, la cuisson de la viande ne bouge pas", () => {
+    regler({ monnaie: "EUR" });
+    expect(etape("Four à 425 °F, 400 °F, 375 °F ou 450 °F, viande à 74 °C.", 4)).toBe("Four à 220 °C, 200 °C, 190 °C ou 230 °C, viande à 74 °C.");
+  });
+});
+
+describe("le choix de départ", () => {
+  test("suit l'appareil, sans surprendre qui avait déjà le site", () => {
+    expect(deviner(null, false, ["fr-CA", "en"], "America/Toronto")).toEqual({ langue: "fr", monnaie: "CAD" });
+    expect(deviner(null, false, ["en-US"], "America/New_York")).toEqual({ langue: "en", monnaie: "CAD" });
+    expect(deviner(null, false, ["fr-FR"], "Europe/Paris")).toEqual({ langue: "fr", monnaie: "EUR" });
+    expect(deviner(null, false, ["es-ES", "fr"], "Europe/Madrid")).toEqual({ langue: "fr", monnaie: "EUR" });
+    expect(deviner(null, false, ["de"], "Europe/Berlin").langue).toBe("en");
+    expect(deviner(null, true, ["en-CA"], "Europe/Paris")).toEqual({ langue: "fr", monnaie: "CAD" });
+  });
+  test("ce que la personne a choisi passe avant, même si une partie est abîmée", () => {
+    expect(deviner('{"langue":"en","monnaie":"EUR"}', true, ["fr"], "America/Toronto")).toEqual({ langue: "en", monnaie: "EUR" });
+    expect(deviner('{"langue":"en","monnaie":"YEN"}', true, ["fr"], "America/Toronto")).toEqual({ langue: "en", monnaie: "CAD" });
+    for (const t of ["{", "null", "3"]) expect(deviner(t, false, ["fr"], "America/Toronto").langue).toBe("fr");
   });
 });

@@ -1,5 +1,6 @@
 import { faireListe } from "../logique/epicerie";
 import { lireEtat } from "../logique/etat";
+import { t } from "../langue";
 
 export type Quoi = "tout" | "liste" | "recettes";
 
@@ -7,7 +8,7 @@ export type Quoi = "tout" | "liste" | "recettes";
 export async function exporter(quoi: Quoi, plats: string[], portionsVoulues?: number) {
   const e = lireEtat(), s = e.semaine, portions = portionsVoulues ?? e.portions, { fabriquer } = await import("./fabriquer");
   const blob = await fabriquer({ articles: quoi === "recettes" ? null : faireListe(plats, portions, s.choix, e.stock), recettes: quoi === "liste" ? [] : plats, plats, portions, debut: s.debut });
-  const nom = quoi === "recettes" && plats.length === 1 ? `recette-${plats[0]}.pdf` : `popote-${quoi === "tout" ? "semaine" : quoi}-${s.debut}.pdf`;
+  const nom = quoi === "recettes" && plats.length === 1 ? `${t("recette", "recipe")}-${plats[0]}.pdf` : `popote-${{ tout: t("semaine", "week"), liste: t("liste", "list"), recettes: t("recettes", "recipes") }[quoi]}-${s.debut}.pdf`;
   const a = document.createElement("a"), url = URL.createObjectURL(blob);
   a.href = url;
   a.download = nom;

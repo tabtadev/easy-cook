@@ -1,60 +1,79 @@
 # Popote
 
-Compose les soupers de la semaine, de 1 à 7, au hasard ou à la main. Donne ensuite la liste d'épicerie, une estimation du prix et les recettes pas à pas. Tout se télécharge en PDF.
+Plan the week's dinners, from 1 to 7, at random or by hand. Popote then gives you the grocery list, a price estimate and step-by-step recipes. Everything can be downloaded as a PDF.
 
-Le site est statique : pas de compte, pas de serveur, pas de suivi. Les plats, les favoris et les listes restent dans le navigateur de chaque appareil.
+**Try it: https://tabtadev.github.io/easy-cook/**
 
-## Ce qu'on peut faire
+The site is static: no account, no server, no tracking. Your dishes, favourites and lists stay in the browser of each device.
 
-- **95 plats rangés en listes** : Défaut, Végétarien, Express, Petit prix, Algérien, Asiatique et d'autres. Une liste Favoris se remplit avec les cœurs.
-- **Piger au hasard dans une liste**, garder les plats qu'on aime, changer les autres.
-- **Choisir soi-même**, puis laisser le hasard compléter.
-- **Liste d'épicerie** regroupée par rayon, arrondie aux emballages, avec ce qui reste de la semaine d'avant.
-- **Mode pas à pas** avec minuteurs. L'écran reste allumé et on reprend où on était.
-- **Sans réseau** après une première visite, même pour les PDF.
+## Features
 
-## Développer
+- **95 dishes sorted into lists**: Default, Vegetarian, Express, Budget, Algerian, Asian and more. A Favourites list fills up as you tap hearts.
+- **Random draw from any list**: keep the dishes you like, swap the others.
+- **Pick your own**, then let chance fill the rest.
+- **Grocery list** grouped by aisle, rounded up to real packages, minus what is left from the week before.
+- **Step-by-step mode** with timers. The screen stays on, and you resume where you left off.
+- **French and English**, switched with one tap. Recipes, lists and PDFs all follow.
+- **Canadian dollars or euros**, with real local prices for Quebec and for France, not a currency conversion.
+- **Works offline** after the first visit, PDFs included.
 
-Il faut Node 22 ou plus récent.
+## Prices
+
+All prices are estimates, for the same quantities in both currencies.
+
+| Currency | Region | Sources |
+| --- | --- | --- |
+| CAD | Quebec, October 2026 | [Statistics Canada, table 18-10-0245-01](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810024501) |
+| EUR | France, late 2026 | [RNM, FranceAgriMer](https://rnm.franceagrimer.fr/prix) supermarket survey, [Insee](https://www.insee.fr/fr/plan-du-site/famille-bdm/103157792) average prices, and median shelf prices from [Open Prices](https://prices.openfoodfacts.org/) |
+
+Prices with no solid source are guesses. They are marked `estime` in the data and "est." on screen. Package sizes are the ones sold in Quebec, so a French shop may carry a different size.
+
+With euros selected, oven temperatures switch to °C and PDFs use A4 paper.
+
+## Development
+
+Requires Node 22 or later.
 
 ```
 npm install
-npm run dev      # site de travail, se met à jour tout seul
-npm test         # recettes, prix, listes, choix des plats, PDF
-npm run build    # écrit le site dans dist/
+npm run dev      # dev server with live reload
+npm test         # recipes, translations, prices, lists, dish selection, PDFs
+npm run build    # writes the site to dist/
 ```
 
-Sur Windows, `Lancer Recettes.bat` ouvre ensuite le site à l'adresse http://127.0.0.1:8028/. Il faut Python.
+On Windows, `Lancer Recettes.bat` then opens the built site at http://127.0.0.1:8028/. It needs Python.
 
-## Ajouter un plat ou une liste
+The code and its comments are in French.
 
-- **Un plat** : un fichier de `src/donnees/plats/`. Les quantités sont pour 4 portions. Dans une étape, `{300}` suit le nombre de portions. Les tests disent ce qui manque.
-- **La liste Défaut** : ce sont les plats de `src/donnees/plats/defaut.ts`.
-- **Une autre liste** : `src/logique/listes.ts`, avec un nom, une phrase et au moins sept plats.
-- **Un prix** : `src/donnees/ingredients.ts`. `estime: true` marque un prix deviné, affiché avec « env. ».
+## Adding content
 
-Les autres prix sont les moyennes du Québec d'octobre 2026 : Statistique Canada, tableau 18-10-0245-01.
+- **A dish**: add it to a file in `src/donnees/plats/`, and its English text to the matching file in `src/donnees/en/`. Quantities are for 4 servings. In a step, `{300}` scales with the number of servings. The tests tell you what is missing, including any quantity or temperature that differs between the two languages.
+- **The Default list**: the dishes in `src/donnees/plats/defaut.ts`.
+- **Another list**: `src/logique/listes.ts`, with a name and a sentence in both languages, and at least seven dishes.
+- **An ingredient or a price**: `src/donnees/ingredients.ts` for dollars, `src/donnees/prix-france.ts` for euros, `src/donnees/en/ingredients.ts` for the English name.
+- **Interface text**: written in place with `t("français", "English")`.
 
-## Mettre en ligne
+## Deployment
 
-**GitHub Pages** : dans le dépôt, Settings, Pages, Source, « GitHub Actions ». Chaque envoi sur `main` lance alors les tests et met le site à jour (`.github/workflows/pages.yml`). Si un test échoue, l'ancienne version reste en ligne.
+**GitHub Pages**: in the repository, go to Settings, Pages, Source and choose "GitHub Actions". Every push to `main` then runs the tests and updates the site (`.github/workflows/pages.yml`). If a test fails, the previous version stays online.
 
-**Ailleurs** : `npm run build`, puis servir le dossier `dist/`. Les adresses sont relatives, donc un sous-dossier convient.
+**Anywhere else**: run `npm run build` and serve the `dist/` folder. Paths are relative, so a subfolder works.
 
-## Sur le téléphone
+## On a phone
 
-- Prévu pour iOS 15.4 et Chrome 100, ou plus récents.
-- « Ajouter à l'écran d'accueil » l'ouvre comme une application.
-- Le minuteur sonne si la page est ouverte. Sur iPhone, le bouton silencieux coupe le son.
+- Targets iOS 15.4 and Chrome 100, or later.
+- "Add to Home Screen" opens it like an app.
+- Timers ring while the page is open. On iPhone, the silent switch mutes them.
 
-## Organisation
+## Project layout
 
-- `src/donnees` : plats, ingrédients, prix.
-- `src/logique` : listes, choix des plats, épicerie, sauvegarde, minuteurs. Sans affichage, donc testé.
-- `src/assiette` : dessins des plats, faits par le code.
-- `src/pages`, `src/pdf` : ce qu'on voit, et ce qu'on imprime.
-- `src/hors-ligne.js` : modèle du fichier qui garde le site utilisable sans réseau.
+- `src/donnees`: dishes, ingredients, prices, English texts.
+- `src/logique`: lists, dish selection, groceries, storage, timers. No display code, so it is tested.
+- `src/langue.ts`: current language and currency.
+- `src/assiette`: dish drawings, generated by code.
+- `src/pages`, `src/pdf`: what you see, and what you print.
+- `src/hors-ligne.js`: template for the service worker that keeps the site available offline.
 
 ## Licence
 
-Code sous licence MIT. Les polices Sofia Sans suivent leur propre licence, dans `public/polices/LICENSE.txt`.
+The code is under the MIT licence. The Sofia Sans fonts have their own licence, in `public/polices/LICENSE.txt`.
