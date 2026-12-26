@@ -1,0 +1,101 @@
+import { cs, ct, e, option, q, RIZ, sel } from "../aides";
+import type { Recette } from "../types";
+
+export const POISSONS: Recette[] = [
+  {
+    id: "tacos-poisson", nom: "Tacos de poisson, chou croquant", court: "tacos de poisson", accroche: "Poisson doré, chou, lime et une sauce qui réveille.",
+    proteine: "poisson", base: "tortilla", cuisine: "mexicaine", temps: 25, actif: 25,
+    ingredients: [q("poissonBlanc", 600, "en lanières"), q("tortilla", 8), q("chou", 300, "émincé fin"), q("avocat", 1, "en tranches"), q("yogourt", 125), q("lime", 2), q("coriandre", 0.5, "hachée"), cs("mayonnaise", 3), cs("farine", 4), ct("chili", 2), ct("paprika", 1), cs("huile", 4), option(ct("sriracha", 1, "si tu aimes le piquant")), sel],
+    etapes: [
+      e("Mélange le chou avec le jus d'une lime, la coriandre et du sel."),
+      e("Mélange le yogourt, la mayonnaise et le jus d'une demi-lime."),
+      e("Éponge bien le poisson. Enrobe-le de farine mélangée avec la poudre de chili, le paprika et du sel."),
+      e("Dore-le dans l'huile chaude, trois minutes par côté. Il est prêt quand il se défait à la fourchette.", 7),
+      e("Réchauffe les tortillas. Garnis de chou, de poisson, d'avocat et de sauce."),
+    ],
+    conserver: "Le poisson se mange le jour même ou le lendemain.", astuce: "Poisson surgelé ? Dégèle-le au frigo la veille et éponge-le deux fois.",
+    support: "planche", couches: [{ t: "tacos", c: "poisson" }, { t: "herbes", n: 12 }, { t: "agrume", c: "lime" }],
+  },
+  {
+    id: "pates-thon", nom: "Pâtes au thon et tomates", court: "pâtes au thon", accroche: "Le souper d'armoire : presque tout est déjà chez toi.",
+    proteine: "poisson", base: "pâtes", cuisine: "italienne", temps: 20, actif: 20,
+    ingredients: [q("spaghetti", 400), q("thon", 3, "égouttées"), q("tomateBoite", 1), q("oignon", 1, "haché"), q("ail", 4, "tranchées"), q("olive", 50, "tranchées"), q("citron", 1), q("persil", 0.5, "haché"), cs("huileOlive", 3), ct("herbes", 1), sel],
+    etapes: [
+      e("Cuis les spaghettis dans l'eau salée. Garde une tasse d'eau de cuisson.", 10),
+      e("Pendant ce temps, fais revenir l'oignon et l'ail dans l'huile, sans les brûler.", 5),
+      e("Ajoute les tomates, les herbes et les olives. Laisse épaissir.", 8),
+      e("Ajoute le thon, puis les pâtes et un peu d'eau de cuisson. Mélange une minute."),
+      e("Finis avec le persil et un peu de citron."),
+    ],
+    conserver: "2 jours au frigo.", astuce: "Le thon se met à la fin : trop cuit, il devient sec.",
+    support: "assiette", couches: [{ t: "spaghettis", r: 118 }, { t: "sauce", c: "tomate", r: 72 }, { t: "morceaux", n: 9, c: "thon", r: 66 }, { t: "olives", n: 5 }, { t: "herbes", n: 26 }],
+  },
+  {
+    id: "saumon-soya", nom: "Bol de saumon soya et miel", court: "bol au saumon", accroche: "Saumon laqué, riz, concombre et avocat.",
+    proteine: "poisson", base: "riz", cuisine: "asiatique", temps: 30, actif: 20,
+    ingredients: [q("saumon", 500, "en cubes"), q("riz", 300), q("concombre", 1, "en tranches"), q("avocat", 1, "en tranches"), q("carotte", 1, "râpée"), q("oignonVert", 2, "tranchées"), q("ail", 2, "râpées"), cs("soya", 4), cs("miel", 2), cs("mayonnaise", 3), cs("vinaigre", 1), cs("sesame", 1), cs("huile", 1), option(ct("sriracha", 2, "dans la mayonnaise"))],
+    etapes: [
+      RIZ,
+      e("Mélange la sauce soya, le miel et l'ail. Verse la moitié sur le saumon."),
+      e("Mélange le concombre avec le vinaigre et une pincée de sel."),
+      e("Cuis le saumon dans l'huile à feu moyen-vif, sur deux ou trois côtés, puis ajoute le reste de la sauce.", 6),
+      e("Monte les bols : riz, saumon, concombre, carotte, avocat. Finis avec la mayonnaise, le sésame et l'oignon vert."),
+    ],
+    conserver: "2 jours au frigo, sans l'avocat.", astuce: "Laisse la peau pendant la cuisson, puis enlève-la : elle se détache toute seule.",
+    support: "bol", couches: [{ t: "riz", r: 118 }, { t: "tranches", n: 5, c: "concombre", x: -58, y: -38 }, { t: "avocat", n: 5, x: -18, y: 64 }, { t: "rapees", c: "carotte", x: -62, y: 30 }, { t: "cubes", n: 9, c: "saumon", x: 42, y: -20, r: 58, taille: 14 }, { t: "graines", n: 34, x: 42, y: -20, r: 64 }, { t: "rondelles", n: 12, c: "oignonVert" }],
+  },
+  {
+    id: "croquettes-saumon", nom: "Croquettes de saumon et salade", court: "croquettes de saumon", accroche: "Deux conserves, une patate pilée, et c'est réglé.",
+    proteine: "poisson", base: "patates", cuisine: "québécoise", temps: 40, actif: 30,
+    ingredients: [q("saumonBoite", 2, "égouttées"), q("patate", 500, "pelées, en morceaux"), q("oeuf", 1), q("panko", 70), q("oignonVert", 3, "tranchées"), q("romaine", 0.5, "en salade"), q("citron", 1), cs("mayonnaise", 4), cs("moutarde", 1), cs("huile", 4), sel],
+    etapes: [
+      e("Cuis les patates à l'eau salée, égoutte-les bien et pile-les.", 16),
+      e("Mélange avec le saumon, l'œuf, l'oignon vert, un tiers de la panko, la moitié de la moutarde, du sel et du poivre."),
+      e("Forme {8} galettes et passe-les dans le reste de la panko."),
+      e("Dore-les dans l'huile à feu moyen, quatre minutes par côté.", 8),
+      e("Mélange la mayonnaise, le reste de la moutarde et un filet de citron. Sers avec la salade."),
+    ],
+    conserver: "2 jours au frigo. Réchauffe à la poêle.", congele: true, astuce: "Les arêtes molles du saumon en conserve s'écrasent et se mangent : c'est du calcium.",
+    support: "assiette", couches: [{ t: "salade", x: -48, y: -44, r: 58 }, { t: "boules", n: 5, c: "frit", r: 31, x: 34, y: 22, zone: 66 }, { t: "neige", n: 24, x: 34, y: 22, r: 74 }, { t: "ramequin", c: "clair" }, { t: "agrume", c: "citron" }],
+  },
+  {
+    id: "fish-chips", nom: "Fish and chips au four", court: "fish and chips", accroche: "Croustillant, sans friteuse et sans odeur dans l'appartement.",
+    proteine: "poisson", base: "patates", cuisine: "classique", temps: 35, actif: 15,
+    ingredients: [q("poissonBlanc", 600, "en gros bâtons"), q("frites", 750), q("panko", 90), q("oeuf", 1), q("petitPois", 300), q("citron", 1), cs("farine", 4), cs("mayonnaise", 5), ct("moutarde", 1), ct("paprika", 1), cs("huile", 3), sel],
+    etapes: [
+      e("Chauffe le four à 425 °F. Étale les frites sur une plaque et enfourne-les.", 10),
+      e("Éponge le poisson. Passe-le dans la farine salée, l'œuf battu, puis la panko mélangée avec l'huile et le paprika."),
+      e("Pose-le sur une deuxième plaque et enfourne avec les frites, jusqu'à ce qu'il soit doré et se défasse à la fourchette.", 15),
+      e("Réchauffe les petits pois. Mélange la mayonnaise, la moutarde et un filet de citron.", 4),
+    ],
+    conserver: "À manger tout de suite.", astuce: "Deux plaques, pas une : serrés, le poisson et les frites ramollissent.",
+    support: "assiette", couches: [{ t: "frites", n: 17, r: 84 }, { t: "escalopes" }, { t: "boules", n: 22, c: "pois", r: 7, x: -56, y: 58, zone: 36 }, { t: "agrume", c: "citron" }],
+  },
+  {
+    id: "papillotes", nom: "Papillotes de poisson aux légumes", court: "papillotes", accroche: "Tout cuit dans son paquet. Zéro chaudron à laver.",
+    proteine: "poisson", base: "riz", cuisine: "française", temps: 35, actif: 15,
+    ingredients: [q("poissonBlanc", 600, "{4} filets"), q("riz", 300), q("courgette", 1, "en fines rondelles"), q("tomateCerise", 283, "en deux"), q("carotte", 1, "râpée"), q("ail", 2, "hachées"), q("citron", 1), cs("huileOlive", 3), ct("herbes", 1), sel],
+    etapes: [
+      e("Chauffe le four à 400 °F."),
+      RIZ,
+      e("Coupe {4} grandes feuilles de papier parchemin. Répartis la courgette et la carotte, puis le poisson, les tomates et l'ail."),
+      e("Arrose d'huile et de citron, ajoute les herbes et le sel. Ferme bien les paquets."),
+      e("Enfourne. Le poisson est prêt quand il est opaque et se défait à la fourchette.", 15),
+    ],
+    conserver: "Le lendemain, au plus tard.", astuce: "Prépare les paquets le matin et garde-les au frigo : le soir, il ne reste que le four.",
+    support: "assiette", couches: [{ t: "riz", x: -48, y: 40, r: 64 }, { t: "tranches", n: 9, c: "courgette" }, { t: "filetBlanc" }, { t: "boules", n: 7, c: "tomate", r: 12 }, { t: "herbes", n: 18 }, { t: "agrume", c: "citron" }],
+  },
+  {
+    id: "riz-thon", nom: "Bol de riz au thon épicé", court: "bol au thon", accroche: "Quinze minutes, deux conserves, aucun effort.",
+    proteine: "poisson", base: "riz", cuisine: "asiatique", temps: 20, actif: 10,
+    ingredients: [q("thon", 3, "égouttées"), q("riz", 300), q("concombre", 1, "en tranches"), q("avocat", 1, "en tranches"), q("mais", 1, "égoutté"), q("oignonVert", 3, "tranchées"), cs("mayonnaise", 5), cs("soya", 2), cs("sesame", 1), ct("huileSesame", 1), option(cs("sriracha", 1, "si tu aimes le piquant"))],
+    etapes: [
+      RIZ,
+      e("Mélange le thon, la mayonnaise et la moitié de l'oignon vert. Ajoute la sriracha si tu en mets."),
+      e("Monte les bols : riz, thon, concombre, maïs et avocat."),
+      e("Arrose de sauce soya et d'huile de sésame. Finis avec le sésame et le reste de l'oignon vert."),
+    ],
+    conserver: "Thon et riz : 2 jours au frigo, séparés.", astuce: "Un reste de riz froid fait aussi l'affaire : réchauffe-le bien avant de monter le bol.",
+    support: "bol", couches: [{ t: "riz", r: 118 }, { t: "morceaux", n: 9, c: "thon", x: 36, y: -30, r: 46 }, { t: "filet", c: "bangbang", x: 36, y: -30 }, { t: "tranches", n: 5, c: "concombre", x: -56, y: -36 }, { t: "avocat", n: 5, x: -30, y: 62 }, { t: "boules", n: 22, c: "mais", r: 6, x: 58, y: 48, zone: 32 }, { t: "graines", n: 34 }],
+  },
+];
